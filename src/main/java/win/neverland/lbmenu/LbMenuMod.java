@@ -20,6 +20,8 @@ public final class LbMenuMod implements ClientModInitializer {
         Path dir = FabricLoader.getInstance().getConfigDir().resolve("litebansmenu");
         Config.load(dir);
         Presets.load(dir);
+        ChatTracker.init();
+        Compat.registerChatClick();
         openKey = KeyBindingHelper.registerKeyBinding(Compat.createOpenKey());
         ClientTickEvents.START_CLIENT_TICK.register(LbMenuMod::tick);
     }
