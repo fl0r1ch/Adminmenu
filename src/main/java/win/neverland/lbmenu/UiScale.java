@@ -25,14 +25,14 @@ public final class UiScale {
         double cur = w.getGuiScale();
         // если масштаб сбросила сама игра (изменили размер окна), это новая «базовая» величина
         if (applied < 0 || Math.abs(cur - applied) > 1e-6) base = cur;
-        double target = Math.max(0.5, base * Config.get().uiScale);
+        int target = (int) Math.max(1, Math.round(base * Config.get().uiScale));
         if (Math.abs(cur - target) > 1e-6) w.setGuiScale(target);
         applied = target;
     }
 
     public static void exit(Minecraft mc) {
         if (!active) return;
-        if (mc != null && base > 0) mc.getWindow().setGuiScale(base);
+        if (mc != null && base > 0) mc.getWindow().setGuiScale((int) Math.round(base));
         active = false; base = -1; applied = -1;
     }
 }
