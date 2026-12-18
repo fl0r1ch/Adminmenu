@@ -5,6 +5,10 @@ on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        era: [a, b]
 
     steps:
       - name: Скачивание кода
@@ -16,14 +20,13 @@ jobs:
           distribution: 'temurin'
           java-version: '25'
 
-      - name: Права на запуск Gradle
-        run: chmod +x gradlew
-
       - name: Сборка мода
-        run: ./gradlew build
+        run: chmod +x gradlew && ./gradlew build -Pera=${{ matrix.era }} --no-daemon
 
       - name: Сохранение готового файла
         uses: actions/upload-artifact@v4
         with:
-          name: Adminmenu-mod
-          path: build/libs/*.jar
+          name: litebansmenu-${{ matrix.era }}
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
