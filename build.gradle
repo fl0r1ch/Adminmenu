@@ -1,0 +1,39 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+// Две сборки: -Pera=a (1.21.1-1.21.8) и -Pera=b (1.21.9-1.21.11)
+def era = (findProperty('era') ?: 'a').toString()
+def ep = new Properties()
+file("eras/${era}.properties").withInputStream { ep.load(it) }
+
+version = project.mod_version
+base.archivesName = "litebansmenu-mc${ep.getProperty('label')}"
+
+dependencies {
+	minecraft "com.mojang:minecraft:${ep.getProperty('minecraft_version')}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${ep.getProperty('fabric_api_version')}"
+}
+
+sourceSets.main.java.srcDir "src/era_${era}/java"
+
+processResources {
+	inputs.property "version", project.mod_version
+	inputs.property "mc_dep", ep.getProperty('mc_dep')
+	filesMatching("fabric.mod.json") {
+		expand "version": project.mod_version, "mc_dep": ep.getProperty('mc_dep')
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}

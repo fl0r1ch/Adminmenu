@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 1,
+	"id": "litebansmenu",
+	"version": "${version}",
+	"name": "LiteBans Menu",
+	"description": "Красно-чёрное меню наказаний для LiteBans: ПКМ по игроку или горячая клавиша.",
+	"authors": ["Neverland"],
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["win.neverland.lbmenu.LbMenuMod"]
+	},
+	"depends": {
+		"fabricloader": ">=0.16.0",
+		"minecraft": "${mc_dep}",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}
