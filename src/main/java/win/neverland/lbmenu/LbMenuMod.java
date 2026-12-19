@@ -37,6 +37,15 @@ public final class LbMenuMod implements ClientModInitializer {
         }
 
         Config c = Config.get();
+        // Shift + ПКМ по игроку: радиальное меню (нажал один раз, отпустил клавиши, дальше кликаешь мышью)
+        if (c.radial && mc.options.keyShift.isDown()) {
+            String rn = targetNick(mc);
+            if (!rn.isEmpty() && mc.options.keyUse.consumeClick()) {
+                while (mc.options.keyUse.consumeClick()) { }
+                mc.setScreen(new RadialScreen(rn));
+                return;
+            }
+        }
         if (!c.rmbEnabled) return;
         String nick = targetNick(mc);
         if (nick.isEmpty()) return;

@@ -47,7 +47,14 @@ public final class MenuUi {
     private static final int D_NONE = 0, D_PANEL = 1, D_SCALE = 2, D_HUE = 3, D_DIM = 4;
     private int dragMode = D_NONE;
     private double grabX, grabY;
-    private float scalePrev;
+    private float scalePrev, scaleT0, poseScaleStart;
+    private double scaleRaw0, scaleTrackRaw;
+    private boolean poseScale;
+
+    /** true: масштаб окна делает экран матрицей отрисовки (1.21.9+), меню получает уже «логические» координаты. */
+    public void setPoseScale(boolean on) { poseScale = on; }
+    /** Во сколько раз экран должен увеличить/уменьшить отрисовку (при poseScale), иначе 1. Меняется вживую при перетаскивании ползунка. */
+    public float renderScale() { return poseScale ? (dragMode == D_SCALE ? scalePrev : cfg.uiScale) : 1f; }
 
     // частицы
     private static final int PN = 30;
@@ -111,11 +118,13 @@ public final class MenuUi {
         e("Префикс litebans:", "litebans: prefix"); e("Команды идут как /litebans:ban, плагины не перебьют", "Sent as /litebans:ban, other plugins can't override");
         e("ПКМ по нику в чате", "RMB on chat nick"); e("Открывать меню правым кликом по нику", "Open the menu by right-clicking a nick");
         e("ЛКМ по нику в чате", "LMB on chat nick"); e("То же левым кликом (вместо /msg)", "Same with left click (replaces /msg)");
+        e("Радиальное меню", "Radial menu"); e("Shift + ПКМ по игроку: колесо выбора", "Shift + RMB on a player: choice wheel");
+        e("Отладка чата", "Chat debug"); e("Писать в чат, что мод видит под курсором", "Print what the mod sees under the cursor");
     }
     private String tr(String ru) { return "en".equals(cfg.lang) ? EN.getOrDefault(ru, ru) : ru; }
 
     // ---------- цвета ----------
-    private static float[] toHsv(int c) {
+    static float[] toHsv(int c) {
         float r = (c >> 16 & 255) / 255f, gg = (c >> 8 & 255) / 255f, b = (c & 255) / 255f;
         float mx = Math.max(r, Math.max(gg, b)), mn = Math.min(r, Math.min(gg, b)), d = mx - mn, hh;
         if (d == 0) hh = 0;
@@ -478,6 +487,8 @@ public final class MenuUi {
         {"Префикс litebans:", "Команды идут как /litebans:ban, плагины не перебьют"},
         {"ПКМ по нику в чате", "Открывать меню правым кликом по нику"},
         {"ЛКМ по нику в чате", "То же левым кликом (вместо /msg)"},
+        {"Радиальное меню", "Shift + ПКМ по игроку: колесо выбора"},
+        {"Отладка чата", "Писать в чат, что мод видит под курсором"},
     };
     private int[] sKind, sArg, sH, sY;
     private int sN, settingsH;
@@ -496,13 +507,13 @@ public final class MenuUi {
     private boolean getS(int i) {
         return switch (i) {
             case 0 -> cfg.rmbEnabled; case 1 -> cfg.requireShift; case 2 -> cfg.confirm; case 3 -> cfg.animations; case 4 -> cfg.particles;
-            case 5 -> cfg.silent; case 6 -> cfg.closeAfterSend; case 7 -> cfg.usePrefix; case 8 -> cfg.chatRmb; default -> cfg.chatLmb;
+            case 5 -> cfg.silent; case 6 -> cfg.closeAfterSend; case 7 -> cfg.usePrefix; case 8 -> cfg.chatRmb; case 9 -> cfg.chatLmb; case 10 -> cfg.radial; default -> cfg.debugChat;
         };
     }
     private void setS(int i, boolean v) {
         switch (i) {
             case 0 -> cfg.rmbEnabled = v; case 1 -> cfg.requireShift = v; case 2 -> cfg.confirm = v; case 3 -> cfg.animations = v; case 4 -> cfg.particles = v;
-            case 5 -> cfg.silent = v; case 6 -> cfg.closeAfterSend = v; case 7 -> cfg.usePrefix = v; case 8 -> cfg.chatRmb = v; default -> cfg.chatLmb = v;
+            case 5 -> cfg.silent = v; case 6 -> cfg.closeAfterSend = v; case 7 -> cfg.usePrefix = v; case 8 -> cfg.chatRmb = v; case 9 -> cfg.chatLmb = v; case 10 -> cfg.radial = v; default -> cfg.debugChat = v;
         }
         cfg.save();
     }
@@ -781,10 +792,22 @@ public final class MenuUi {
         if (focus != fNick) focus = null;
     }
 
+    private void beginScaleDrag(double mx) {
+        float s0 = renderScale();               // масштаб, в котором пришла эта координата мыши
+        scaleT0 = clamp((float) ((mx - sx1()) / (double) (sx2() - sx1())));
+        scaleRaw0 = mx * s0; scaleTrackRaw = (sx2() - sx1()) * (double) s0;
+        scalePrev = cfg.uiScale;
+        dragMode = D_SCALE;
+        scalePrev = Math.round((0.6f + scaleT0 * 0.9f) * 20f) / 20f;
+    }
+
     private void sliderTo(double mx) {
         float t = clamp((float) ((mx - sx1()) / (double) (sx2() - sx1())));
         switch (dragMode) {
-            case D_SCALE -> scalePrev = Math.round((0.6f + t * 0.9f) * 20f) / 20f;
+            case D_SCALE -> {
+                if (poseScale) t = clamp(scaleT0 + (float) ((mx * renderScale() - scaleRaw0) / scaleTrackRaw));
+                scalePrev = Math.round((0.6f + t * 0.9f) * 20f) / 20f;
+            }
             case D_HUE -> cfg.accent = hsv(t * 359f, 0.86f, 0.93f) & 0xFFFFFF;
             case D_DIM -> cfg.dim = Math.round(t * 0.9f * 20f) / 20f;
             default -> { }
@@ -838,7 +861,7 @@ public final class MenuUi {
                 if (my < y || my >= y + sH[i]) continue;
                 switch (sKind[i]) {
                     case K_LANG -> { if (in(mx, my, bx + 14, y + 21, bx + 14 + 150, y + 41)) { poke("lang"); cfg.lang = "en".equals(cfg.lang) ? "ru" : "en"; cfg.save(); } }
-                    case K_SCALE -> { if (sliderHit(mx, my, y + 30)) { dragMode = D_SCALE; scalePrev = cfg.uiScale; sliderTo(mx); } }
+                    case K_SCALE -> { if (sliderHit(mx, my, y + 30)) beginScaleDrag(mx); }
                     case K_COLOR -> {
                         for (int d = 0; d < ACCENTS.length; d++) {
                             int dx = bx + 14 + d * 26;

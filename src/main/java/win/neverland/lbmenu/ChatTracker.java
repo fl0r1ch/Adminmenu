@@ -30,6 +30,15 @@ public final class ChatTracker {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> RECENT.clear());
     }
 
+    private static final Pattern WHISPER = Pattern.compile("(?i)/(?:msg|tell|w|m|pm|whisper|t|r)\\s+([A-Za-z0-9_.]{3,16})");
+
+    /** Ник из команды вида «/msg Ник» в тексте стиля. Не требует, чтобы игрок был в списке игроков (на некоторых серверах он скрыт). */
+    public static String findCommandTarget(String text) {
+        if (text == null) return null;
+        Matcher m = WHISPER.matcher(text);
+        return m.find() ? m.group(1) : null;
+    }
+
     /** Последние писавшие игроки, новые в начале. */
     public static List<String> recent() { return RECENT; }
 

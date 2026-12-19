@@ -17,6 +17,8 @@ public final class Config {
     public String prefix = "litebans:";
     public boolean chatRmb = true;         // ПКМ по нику в чате
     public boolean chatLmb = true;         // ЛКМ по нику в чате
+    public boolean radial = true;          // Shift + ПКМ по игроку: радиальное меню
+    public boolean debugChat = false;      // показывать в чате, что мод видит под курсором
 
     public String lang = "ru";             // ru / en
     public float uiScale = 1.0f;           // масштаб окна меню (0.6 .. 1.5)
@@ -49,6 +51,8 @@ public final class Config {
                 if (c.prefix.isEmpty()) c.prefix = "litebans:";
                 c.chatRmb = b(p, "chatRmb", c.chatRmb);
                 c.chatLmb = b(p, "chatLmb", c.chatLmb);
+                c.radial = b(p, "radial", c.radial);
+                c.debugChat = b(p, "debugChat", c.debugChat);
                 c.lang = "en".equalsIgnoreCase(p.getProperty("lang", c.lang).strip()) ? "en" : "ru";
                 c.uiScale = clamp(f(p, "uiScale", c.uiScale), 0.6f, 1.5f);
                 c.dim = clamp(f(p, "dim", c.dim), 0f, 0.9f);
@@ -76,6 +80,8 @@ public final class Config {
         p.setProperty("prefix", prefix);
         p.setProperty("chatRmb", String.valueOf(chatRmb));
         p.setProperty("chatLmb", String.valueOf(chatLmb));
+        p.setProperty("radial", String.valueOf(radial));
+        p.setProperty("debugChat", String.valueOf(debugChat));
         p.setProperty("lang", lang);
         p.setProperty("uiScale", String.format(java.util.Locale.ROOT, "%.2f", uiScale));
         p.setProperty("dim", String.format(java.util.Locale.ROOT, "%.2f", dim));
